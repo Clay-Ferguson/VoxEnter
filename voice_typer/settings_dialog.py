@@ -47,7 +47,8 @@ THRESHOLD_HELP = (
 AUTO_ADJUST_HELP = (
     "The silence threshold is measured from the room's background noise each "
     "time VoxEnter starts. If the noise changes, such as a fan turning on or "
-    "off, restart VoxEnter. Uncheck this to set the threshold yourself."
+    "off, click the recalibrate button beside the gear in the main window. "
+    "Uncheck this to set the threshold yourself."
 )
 
 CALIBRATE_LABEL = "Auto-Calibrate Silence Threshold"

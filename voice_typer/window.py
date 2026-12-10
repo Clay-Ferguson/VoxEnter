@@ -1,4 +1,4 @@
-"""The single control window: a mic toggle and a gear.
+"""The single control window: a mic toggle, a recalibrate icon and a gear.
 
 The feature that makes the app usable without reading anything is that the
 whole window changes color to report
@@ -52,6 +52,8 @@ PHASE_COLORS = {
 # visual weight rather than looking like afterthoughts next to it.
 ICON_PX = 22
 ICON_BUTTON_PX = 32
+# Minimum space between the mic checkbox's label and the icon buttons.
+LABEL_GAP_PX = 12
 
 
 def build_stylesheet() -> str:
@@ -63,7 +65,7 @@ def build_stylesheet() -> str:
     whole window, so a stylesheet background on the window is painted over.
     And a widget carrying a stylesheet stops passing its palette down to its
     children -- the frame's included -- which is why this sheet goes on the
-    checkbox and the gear rather than on the window. The selectors can still
+    checkbox and the icon buttons rather than on the window. The selectors can still
     name the window as an ancestor, because a rule matches against the
     widget's parents wherever the sheet is set.
 
@@ -95,7 +97,7 @@ def build_stylesheet() -> str:
     ]
 
     # White background needs dark text on every child that draws any. The icon
-    # buttons draw none: the gear is a white pixmap in every phase.
+    # buttons draw none: their icons are white pixmaps in every phase.
     rules.append('QWidget#voiceTyperWindow[phase="typing"] QCheckBox { color: #000000; }')
     return "\n".join(rules)
 
@@ -131,6 +133,14 @@ def keep_label_readable_when_disabled(checkbox: QCheckBox) -> None:
 GEAR_SYMBOLIC = ("preferences-system-symbolic", "emblem-system-symbolic",
                  "applications-system-symbolic")
 GEAR_FALLBACK = ("preferences-system", "emblem-system", "system-run")
+
+# The recalibrate button. `microphone-sensitivity-*` is the freedesktop status
+# icon for mic sensitivity -- the name of the setting this button serves -- and
+# both Yaru and Adwaita ship it. The level bars and refresh arrows behind it
+# are for themes that lack it.
+RECALIBRATE_SYMBOLIC = ("microphone-sensitivity-medium-symbolic",
+                        "multimedia-equalizer-symbolic", "view-refresh-symbolic")
+RECALIBRATE_FALLBACK = ("audio-input-microphone", "view-refresh")
 
 # The icons are white in every phase. The window's background changes color to
 # report what the pipeline is doing, but the icons do not follow it -- one
@@ -241,7 +251,7 @@ class VoiceTyperWindow(QWidget):
         row = QHBoxLayout()
         row.setSpacing(4)
 
-        self.mic_checkbox = QCheckBox("Speech-to-Text")
+        self.mic_checkbox = QCheckBox("Enable Mic")
         self.mic_checkbox.setStyleSheet(build_stylesheet())
         # The enlarged indicator is windowchrome's, shared with the other
         # apps. It has to be applied to the widget rather than written into
@@ -251,9 +261,31 @@ class VoiceTyperWindow(QWidget):
         self.mic_checkbox.toggled.connect(self.on_mic_toggled)
         row.addWidget(self.mic_checkbox)
 
+        # A fixed gap the expanding spacer below can't shrink away, so the
+        # label keeps clear of the icon buttons even with the window dragged
+        # to its narrowest.
+        row.addSpacing(LABEL_GAP_PX)
         row.addItem(QSpacerItem(
             0, 0, QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Minimum
         ))
+
+        # Re-measures the room's noise on demand. Only meaningful in
+        # auto-adjust mode, so it is shown only then; the manual mode has its
+        # own Auto-Calibrate button in Settings.
+        self.recalibrate_button = self._icon_button(
+            RECALIBRATE_SYMBOLIC, RECALIBRATE_FALLBACK,
+            QStyle.StandardPixmap.SP_BrowserReload,
+            "Recalibrate Mic Sensitivity", self._start_calibration,
+        )
+        # The hidden button keeps its space, so showing it never raises the
+        # row's minimum width. Otherwise turning auto-adjust on with the window
+        # dragged to its narrowest would make the window resize itself, which
+        # it must never do. Hidden, the space just joins the spacer's gap.
+        policy = self.recalibrate_button.sizePolicy()
+        policy.setRetainSizeWhenHidden(True)
+        self.recalibrate_button.setSizePolicy(policy)
+        self.recalibrate_button.setVisible(self._get_auto_adjust())
+        row.addWidget(self.recalibrate_button)
 
         self.settings_button = self._icon_button(
             GEAR_SYMBOLIC, GEAR_FALLBACK,
@@ -335,7 +367,7 @@ class VoiceTyperWindow(QWidget):
         # repolish reaches exactly one widget. The property is on this window,
         # but the rule that flips the checkbox's text black for the white
         # phase is on the checkbox, so it has to be repolished too -- without
-        # this the "Speech-to-Text" label stays white on white.
+        # this the "Enable Mic" label stays white on white.
         for widget in (self, self.mic_checkbox):
             widget.style().unpolish(widget)
             widget.style().polish(widget)
@@ -364,6 +396,7 @@ class VoiceTyperWindow(QWidget):
         self.config["auto_adjust_sensitivity"] = enabled
         save_config(self.config)
         print(f"🎚️ Auto-adjust mic sensitivity {'on' if enabled else 'off'}")
+        self.recalibrate_button.setVisible(enabled)
         # Measure now rather than waiting for the next launch, so turning it
         # on visibly does something.
         if enabled:
@@ -381,6 +414,7 @@ class VoiceTyperWindow(QWidget):
             return
         self.stop_recording()
         self.mic_checkbox.setEnabled(False)
+        self.recalibrate_button.setEnabled(False)
         # Orange, as while the mic starts up: busy, and not listening.
         self.on_processing_phase_changed("transcribing")
 
@@ -418,6 +452,7 @@ class VoiceTyperWindow(QWidget):
         if self._settings_dialog is not None:
             self._settings_dialog.set_calibrating(False)
         self.mic_checkbox.setEnabled(True)
+        self.recalibrate_button.setEnabled(True)
         self.on_processing_phase_changed("idle")
         # Checked unless something turned the mic off meanwhile, such as a
         # device change in the dialog.
