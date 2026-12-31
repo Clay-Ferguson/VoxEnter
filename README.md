@@ -7,6 +7,10 @@
 
 A lightweight Linux desktop application that provides system-wide voice-to-text input. Speak naturally and your words appear wherever your cursor is focused - in any application! This app runs as a tiny window that you keep open while while you work. The window has an Enable Mic checkbox. Whenever you click this checkbox, anything you speak gets immediately typed into whatever app has the keyboard focus.
 
+
+## Two Versions of VoxEnter
+There is also a project named `VoxEnter-Linux` (also in the same Github of Clay Ferguson), which is a more Linux-specific optimized-for-GPU version of this application. VoxEnter uses Python `faster-whisper` package for it's inference engine, whereas `VoxEnter-Linux` uses `whisper.cpp`, which is built in part of Ubuntu. Both version offer similar performance but there are some tradeoffs. If you're running Linux and have a good GPU I'd definitely recommend `VoxEnter-Linux`, instead of this project. The User Interface and design of both projects are otherwise nearly identical.
+
 ## How It Works
 
 1. **Select Microphone** - click the gear to open Settings and pick your mic
