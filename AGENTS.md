@@ -44,7 +44,7 @@ XDG Remote Desktop Portal over QtDBus → keystrokes into the focused app
 
 ## Deliberate non-obvious choices - do not "fix" these
 
-- **The config file also holds `portal_restore_token`.** Renaming `voxenter.yaml` would orphan it and force users through the Remote Desktop permission dialog again.
+- **The config file also holds `portal_restore_token`.** Renaming `voxenter.yaml` would orphan it and force users through the Remote Desktop permission dialog again. `keyboard.py` writes the token while the window holds a copy of the config from launch, so the window saves one setting at a time (`_save_setting()`), never its whole copy, which would put the old token back.
 - **One shared `WhisperModel`, loaded once.** `get_model()` in `transcribe.py` loads it under a lock; `preload_model()` starts that on a background thread at launch so the window appears immediately. Worker threads share the model, and CTranslate2's single default worker makes overlapping `transcribe()` calls queue rather than collide.
 - **`faster_whisper` is imported lazily, inside `get_model()`.** It pulls in CTranslate2 and onnxruntime, and importing them at module scope would delay the window. It also keeps `transcribe.py` cheap to import for headless tests.
 - **`get_model()` tries `local_files_only=True` first.** Without it huggingface_hub contacts the Hub on every launch even when the model is cached. Only a missing model falls through to a download.
@@ -89,7 +89,7 @@ MIN_AUDIO_DURATION_S = 0.5         # Skip very short clips
 
 ## Dependencies
 
-- System, for running from the checkout: `libportaudio2`, `libxcb-cursor0`, `libxkbcommon-x11-0` (Ubuntu/Debian names; README lists the `apt` command). The `.deb` depends on what it needs, so `apt` brings it along
+- System, for running from the checkout: `libportaudio2`, `libxcb-cursor0`, `libxkbcommon-x11-0` (Ubuntu/Debian names; `docs/DEVELOPER_GUIDE.md` lists the `apt` command). The `.deb` depends on what it needs, so `apt` brings it along
 - Python (via pyproject.toml/uv): `PyQt6`, `sounddevice`, `numpy`, `PyYAML`, `faster-whisper`, and `windowchrome` -- the last of which is **not on PyPI**: it is resolved by path from `../windowchrome`
 - Keyboard injection: XDG Remote Desktop Portal via QtDBus (part of PyQt6; no PyGObject)
 

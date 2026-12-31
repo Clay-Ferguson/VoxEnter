@@ -1,131 +1,106 @@
 # VoxEnter: Speech-to-Text Desktop App 🎤
 
-[![Python](https://img.shields.io/badge/Python-3.12-blue?logo=python&logoColor=white)](voice_typer/)
-[![PyQt6](https://img.shields.io/badge/PyQt-6-41CD52?logo=qt&logoColor=white)](voice_typer/window.py)
-[![faster-whisper](https://img.shields.io/badge/faster--whisper-Local_STT-purple)](https://github.com/SYSTRAN/faster-whisper)
+[![Linux](https://img.shields.io/badge/Linux-Desktop-E95420?logo=linux&logoColor=white)](#requirements)
+[![PyQt6](https://img.shields.io/badge/PyQt-6-41CD52?logo=qt&logoColor=white)](#architecture)
+[![faster-whisper](https://img.shields.io/badge/faster--whisper-CPU-purple)](https://github.com/SYSTRAN/faster-whisper)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE.md)
 
-A lightweight Linux desktop application that provides system-wide voice-to-text input. Speak naturally and your words appear wherever your cursor is focused - in any application! This app runs as a tiny window that you keep open while while you work. The window has an Enable Mic checkbox. Whenever you click this checkbox, anything you speak gets immediately typed into whatever app has the keyboard focus.
+A lightweight Linux desktop application that provides system-wide voice-to-text input. Speak naturally and your words appear wherever your cursor is focused - in any application! This app runs as a tiny window that you keep open while you work. The window has an Enable Mic checkbox. While it is checked, anything you speak is typed into whatever app has the keyboard focus.
 
+## Features
 
-## Two Versions of VoxEnter
-There is also a project named `VoxEnter-Linux` (also in the same Github of Clay Ferguson), which is a more Linux-specific optimized-for-GPU version of this application. VoxEnter uses Python `faster-whisper` package for it's inference engine, whereas `VoxEnter-Linux` uses `whisper.cpp`, which is built in part of Ubuntu. Both version offer similar performance but there are some tradeoffs. If you're running Linux and have a good GPU I'd definitely recommend `VoxEnter-Linux`, instead of this project. The User Interface and design of both projects are otherwise nearly identical.
+- **Works in every application** - documents, email, chat, web pages, code editors, terminals
+- **Private** - your speech is transcribed on your own computer and never sent anywhere
+- **Works offline** - it needs the internet only to download the speech model
+- **No GPU needed** - runs entirely on your computer's main processor (CPU)
+- **Hands-free** - no key to hold down: it types whenever you pause
+- **Shows what it's doing** - the window changes color as it hears you, transcribes and types
+- **Adjusts to your room** - measures the background noise at startup and sets the mic's sensitivity to suit
+- **Turns the mic off by itself** - after 30 seconds without dictation, or a time you choose
+
+VoxEnter understands English.
 
 ## How It Works
 
-1. **Select Microphone** - click the gear to open Settings and pick your mic
-2. **Click Microphone Checkbox** - when the checkbox is checked anything you speak will be typed into wherever your edit cursor is, in any application system wide.
+1. **Open VoxEnter** - the mic comes on by itself when it is ready
+2. **Click where you want the text to go** - in any application
 3. **Speak naturally** - after 1 second of silence, your speech is transcribed
 4. **Text is typed** wherever your cursor is focused
 
-The window background reports what the pipeline is doing, so you can dictate without looking away from what you are typing into:
+The window's background tells you what is happening, so you can dictate without looking away from what you are typing into:
 
 | Color | Meaning |
 |-------|---------|
 | default | idle, listening |
-| 🟢 green | speech detected |
-| 🟠 orange | transcribing with whisper |
+| 🟢 green | sound detected |
+| 🟠 orange | transcribing, or getting ready |
 | ⬜ white | typing the text out |
 
-The window and its dialogs draw their own navy title bar and a thin gray border, so they stand out against a dark desktop. Drag the title bar to move a window, and drag the main window's left or right edge to change its width (its height is fixed to the one row of controls); the Settings dialog resizes from any edge or corner. The main window has minimize and close buttons; dialogs and message boxes have a close button only. To keep the window on top of what you are dictating into, press **Alt+Space** while it has focus and choose *Always on Top* from GNOME's window menu.
+The **[User Guide](docs/USER_GUIDE.md)** covers everything else, including choosing a microphone and changing the settings.
 
-## Speech Recognition
+## Requirements
 
-Transcription runs entirely on your machine with **[faster-whisper](https://github.com/SYSTRAN/faster-whisper)**, using OpenAI's English-only `base.en` Whisper model. It runs on the CPU with int8 quantization, so no GPU is needed, and the model stays loaded in memory, so each utterance costs only the transcription itself.
-
-faster-whisper installs from PyPI as prebuilt wheels: there is nothing to compile. The model (~145MB) is downloaded once from Hugging Face and cached under `~/.cache/huggingface`. It is fetched the first time the app starts, in the background while the window comes up. After that it is loaded straight from the cache, and the app makes no network requests at all.
-
-## Running from the checkout
-
-The Debian package (see [Installing](#installing)) is the way to install VoxEnter. To run it straight from this checkout instead — while working on it, say — you need [uv](https://docs.astral.sh/uv/) for the Python environment:
-
-```bash
-curl -LsSf https://astral.sh/uv/install.sh | sh
-```
-
-and the system libraries the PyPI wheels link against: PortAudio, and the X/xkb libraries Qt's platform plugin needs (`libxcb-cursor0` in particular; without it Qt fails with "could not load the Qt platform plugin xcb"):
-
-```bash
-sudo apt install libportaudio2 libxcb-cursor0 libxkbcommon-x11-0
-```
-
-There is no virtualenv to create by hand: `run.sh` lets uv build and refresh the environment on every launch.
-
-#### The `windowchrome` checkout
-
-The title bar and window border, and the mic check box's enlarged indicator, come from **[windowchrome](https://github.com/Clay-Ferguson/windowchrome)**, a small reusable PyQt6 library kept in its own repository so several apps can share the same look. It is **not on PyPI**: `pyproject.toml` resolves it by path, at `../windowchrome`, so the checkout belongs beside this one:
-
-```bash
-cd ..                      # the directory holding VoxEnter/
-git clone https://github.com/Clay-Ferguson/windowchrome.git
-```
-
-giving:
-
-```
-projects/
-├── VoxEnter/                <- you are here
-└── windowchrome/          <- must sit beside VoxEnter
-```
-
-If it is missing, `./run.sh` fails immediately with an unresolved path dependency rather than with anything subtle. The checkout is used in place — `uv` installs it editable, so there is nothing to build and an edit there is live here on the next run.
-
-### Running
-
-```bash
-./run.sh
-```
-
-…which is equivalent to:
-
-```bash
-uv run python -m voice_typer
-```
+- Ubuntu, or another Debian-based Linux, with a desktop that supports the Remote Desktop portal, such as GNOME (Ubuntu's default)
+- A microphone
+- About 600MB of disk space, including the speech model (145MB), which is downloaded the first time you start VoxEnter
 
 ## Installing
+
+VoxEnter installs as a normal Ubuntu package, which you build from this project's folder. The build needs [uv](https://docs.astral.sh/uv/getting-started/installation/), a tool that fetches the Python packages VoxEnter uses, and our `windowchrome` library in a folder beside this one. From this project's folder, download the library once:
+
+```bash
+git clone https://github.com/Clay-Ferguson/windowchrome.git ../windowchrome
+```
+
+Then build the package, and answer `y` when it offers to install it:
 
 ```bash
 ./build.sh
 ```
 
-`build.sh` runs `packaging/build-deb.sh`, which builds `dist/voxenter_<version>_<arch>.deb`, then asks whether to install it with `sudo apt install --reinstall` (default no). To do the two steps by hand:
+VoxEnter then appears in your applications menu. Build it on the same version of Ubuntu that you will use it on. If the build reports a problem, see [Building and Installing the Package](docs/DEVELOPER_GUIDE.md#building-and-installing-the-package).
 
-```bash
-packaging/build-deb.sh
-sudo apt install --reinstall ./dist/voxenter_0.1.0_amd64.deb
+## Two Versions of VoxEnter
+
+**This project is the plain VoxEnter, which transcribes entirely on the CPU.** It doesn't need a GPU, and it isn't tied to one release of Ubuntu.
+
+There is also **VoxEnter 2.0**, in the `VoxEnter-Linux` project, which you should find on [the same GitHub account](https://github.com/Clay-Ferguson) as this one. It is nearly identical to use, but transcribes on the GPU. Its transcription is slightly more accurate, but it needs Ubuntu 26.04 or later, and a GPU to run at full speed.
+
+| | VoxEnter (this project) | VoxEnter 2.0 (`VoxEnter-Linux`) |
+|---|---|---|
+| Runs on | more cross-platform | Ubuntu 26.04 or later |
+| Speech engine | `faster-whisper` (Python) | whisper.cpp |
+| Transcribes on | CPU | GPU, through Vulkan |
+| Accuracy | slightly lower | better |
+
+If you are on Ubuntu 26.04 or later and have a good GPU, use VoxEnter 2.0 instead.
+
+## Documentation
+
+- **[User Guide](docs/USER_GUIDE.md)** - how to use VoxEnter
+- **[Troubleshooting & Tips](docs/TROUBLESHOOTING.md)** - what to do when something isn't working
+- **[Developer Guide](docs/DEVELOPER_GUIDE.md)** - running from source, packaging, and how everything works inside
+
+## Architecture
+
+VoxEnter is a native Linux desktop application written in **Python**, with a **PyQt6** user interface. It is not a web or Electron app.
+
+| Part | Technology |
+|------|------------|
+| Language | Python 3.10+ |
+| User interface | PyQt6 (Qt widgets), plus `windowchrome`, our own small library for the window frame |
+| Audio capture | `sounddevice` (PortAudio) and NumPy |
+| Speech recognition | OpenAI's Whisper `base.en` model, run by [faster-whisper](https://github.com/SYSTRAN/faster-whisper) on the CPU |
+| Typing into other apps | XDG Remote Desktop Portal, over D-Bus |
+| Settings | a YAML file |
+| Packaging | a Debian package (`.deb`) |
+
+```
+microphone → silence detection → faster-whisper on the CPU → keystrokes into the focused app
 ```
 
-`--reinstall` matters when installing over an earlier build: a rebuild keeps the version from `pyproject.toml`, and apt skips a `.deb` whose version is already installed without looking at its contents.
+The app records continuously and treats a second of silence as the end of a phrase. It passes each phrase to faster-whisper, which runs inside the app itself with the model kept in memory, and types the text that comes back. There is no cloud service.
 
-The package installs a `voxenter` command and a menu entry, and runs the app from `/usr/lib/voxenter` on the system's `python3`. PyQt6 comes from the distribution's `python3-pyqt6`, and PortAudio from `libportaudio2`; `apt` installs both. faster-whisper and the native libraries under it aren't packaged by Debian or Ubuntu, so they are bundled: the exact versions in `uv.lock` are installed as prebuilt wheels for the build machine's `/usr/bin/python3`. That makes the package large (about 80MB, 420MB installed), architecture-specific, and tied to that Python's minor version — build it on the kind of system you are installing it on. The whisper model is not in the package; it is downloaded on first launch as described above. Installed, the app logs to `~/.local/state/voxenter/voice_typer.log`.
+The code is framework-light: plain Python with no compile step. Apart from `windowchrome`, all its Python packages come from PyPI as prebuilt wheels, managed by `uv`.
 
-Building needs `dpkg-deb`, `uv`, and the `windowchrome` sibling checkout, whose source is copied into the package. The Maintainer field comes from your `git config user.name` and `user.email`; override it with `VOXENTER_MAINTAINER="Name <email>"`.
-
-If you installed the desktop entry with the old `setup.sh`, remove `~/.local/share/applications/com.voxenter.voicetyper.desktop`: it takes precedence over the package's and keeps launching the checkout.
-
-### Adding dependencies
-
-```bash
-uv add <package>
-```
-
-This updates `pyproject.toml` and `uv.lock`.
-
-## Code Layout
-
-The Qt-free logic is deliberately kept separate from the GUI, so the parts that are tied to Linux are also the parts that are easiest to test headlessly:
-
-| Module | Responsibility | Qt? |
-|--------|----------------|-----|
-| `voice_typer/config.py` | YAML settings, audio-device enumeration | no |
-| `voice_typer/transcribe.py` | resample, normalize, run faster-whisper, clean up output | no |
-| `voice_typer/audio.py` | recording + RMS silence detection | signals only |
-| `voice_typer/keyboard.py` | XDG Remote Desktop Portal keystroke injection (QtDBus) | D-Bus only |
-| `voice_typer/window.py` | the control window | yes |
-| `voice_typer/settings_dialog.py` | the settings dialog (widgets + validation only) | yes |
-| `voice_typer/messages.py` | message boxes in the app's window frame | yes |
-| `voice_typer/__main__.py` | dependency checks and startup | yes |
-
-## Troubleshooting & Tips
-
-Troubleshooting and notes are [here](docs/TROUBLESHOOTING.md)
+The [Developer Guide](docs/DEVELOPER_GUIDE.md) has the full details.

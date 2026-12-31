@@ -78,7 +78,7 @@ systemctl --user restart xdg-desktop-portal
 systemctl --user restart xdg-desktop-portal-gnome  # or -gtk, -kde, etc.
 ```
 
-**Note:** If you deny the permission, transcribed text will still be logged to the console but won't be typed.
+**Note:** If you deny the permission, nothing you say will be typed, and the text is not kept anywhere: the log and console show only its length. To be asked again, turn Enable Mic off and back on.
 
 
 ### Microphone not working or wrong device selected
