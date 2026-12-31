@@ -23,7 +23,8 @@ from PyQt6.QtGui import QColor, QIcon, QPainter, QPalette, QPixmap
 from PyQt6.QtWidgets import (QApplication, QCheckBox, QHBoxLayout,
                              QSizePolicy, QSpacerItem, QStyle, QToolButton,
                              QVBoxLayout, QWidget)
-from windowchrome import apply_checkboxes, apply_frame
+from windowchrome import (apply_checkboxes, apply_frame,
+                          close_markdown_windows)
 
 from . import APP_NAME, UI_FONT_PX, messages
 from .audio import MAX_PHRASE_DURATION_S, AudioRecorder, NoiseCalibrator
@@ -660,6 +661,8 @@ class VoiceTyperWindow(QWidget):
         # open Qt has a window left and will not quit the app.
         if self._settings_dialog is not None:
             self._settings_dialog.close()
+        # The User Guide, which the Settings dialog's Help button opens.
+        close_markdown_windows()
         if self._calibrator is not None:
             self._calibrator.cancel()
             self._calibrator = None

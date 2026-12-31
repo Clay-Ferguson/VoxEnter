@@ -77,7 +77,7 @@ If you are on Ubuntu 26.04 or later and have a good GPU, use VoxEnter 2.0 instea
 
 ## Documentation
 
-- **[User Guide](docs/USER_GUIDE.md)** - how to use VoxEnter
+- **[User Guide](docs/USER_GUIDE.md)** - how to use VoxEnter. The app shows it too: click the gear, then **Help**
 - **[Troubleshooting & Tips](docs/TROUBLESHOOTING.md)** - what to do when something isn't working
 - **[Developer Guide](docs/DEVELOPER_GUIDE.md)** - running from source, packaging, and how everything works inside
 

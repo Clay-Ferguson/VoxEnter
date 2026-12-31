@@ -4,10 +4,10 @@ Everything you need to work on VoxEnter: how to run it from a checkout, how it i
 
 Related documents:
 
-- [README](../README.md): what the application is, for everyone
+- `README.md`, at the top of the project: what the application is, for everyone
 - [User Guide](USER_GUIDE.md): how to use it
 - [Troubleshooting & Tips](TROUBLESHOOTING.md): fixing problems, with the commands to diagnose them
-- [AGENTS.md](../AGENTS.md): code conventions, and the full list of deliberate choices that look like mistakes but aren't. Read it before changing anything that seems odd
+- `AGENTS.md`, at the top of the project: code conventions, and the full list of deliberate choices that look like mistakes but aren't. Read it before changing anything that seems odd
 
 ## Contents
 
@@ -66,7 +66,7 @@ Without `libxcb-cursor0` in particular, Qt fails with "could not load the Qt pla
 
 ### 3. The `windowchrome` checkout
 
-The title bar and window border, the check boxes' larger, lighter indicator, and the look of the text fields and buttons come from **[windowchrome](https://github.com/Clay-Ferguson/windowchrome)**, a small reusable PyQt6 library kept in its own repository so several apps can share the same look. It is not on PyPI: `pyproject.toml` resolves it by path, at `../windowchrome`, and the package build copies it from there too, so its checkout belongs beside this one:
+The title bar and window border, the check boxes' larger, lighter indicator, the look of the text fields and buttons, and the User Guide window come from **[windowchrome](https://github.com/Clay-Ferguson/windowchrome)**, a small reusable PyQt6 library kept in its own repository so several apps can share the same look. It is not on PyPI: `pyproject.toml` resolves it by path, at `../windowchrome`, and the package build copies it from there too, so its checkout belongs beside this one:
 
 ```bash
 cd ..                      # the directory holding this checkout
@@ -139,6 +139,7 @@ sudo apt install --reinstall ./dist/voxenter_0.1.0_amd64.deb
 | `/usr/bin/voxenter` | the launcher |
 | `/usr/lib/voxenter/voice_typer/` | the app |
 | `/usr/lib/voxenter/windowchrome/` | a copy of `../windowchrome` |
+| `/usr/lib/voxenter/docs/` | the User Guide, which the app shows, and the guides it links to |
 | `/usr/lib/voxenter/vendor/` | faster-whisper and the other bundled dependencies |
 | `/usr/lib/voxenter/voxenter-logo.png` | the window and menu icon |
 | `/usr/share/applications/com.voxenter.voicetyper.desktop` | the menu entry |
@@ -159,6 +160,7 @@ The launcher runs `python3 -I` (isolated mode), so pip-installed packages and `P
 Before packing, `build-deb.sh` checks the staged files, using the launcher's interpreter and path order:
 
 - Every import inside `voice_typer` and `windowchrome` that refers to those packages has to name a file that was staged.
+- The User Guide has to be there, and every relative link in `docs/` has to lead to a file that was staged.
 - Every module except `__main__` has to import. If the build machine's Python has no PyQt6, only the Qt-free ones are tried.
 - `faster_whisper` has to import, which loads the compiled libraries most likely not to match.
 
@@ -184,6 +186,7 @@ The Qt-free logic is deliberately kept separate from the GUI, so the parts that 
 | `voice_typer/keyboard.py` | XDG Remote Desktop Portal keystroke injection (QtDBus) | D-Bus and timers |
 | `voice_typer/window.py` | the control window | yes |
 | `voice_typer/settings_dialog.py` | the settings dialog (widgets + validation only) | yes |
+| `voice_typer/help.py` | the User Guide window | yes |
 | `voice_typer/messages.py` | message boxes in the app's window frame | yes |
 | `voice_typer/__main__.py` | dependency checks and startup | yes |
 
@@ -194,6 +197,7 @@ Outside the package:
 | `run.sh` | runs the app from the checkout |
 | `build.sh` | builds the Debian package and offers to install it |
 | `packaging/` | the package build script and the menu entry |
+| `docs/` | the guides. The whole folder is in the package, because the app shows the User Guide from there |
 | `pyproject.toml`, `uv.lock` | the dependencies and their pinned versions |
 
 There is no automated test suite.
@@ -334,7 +338,7 @@ To force a fresh download, see [Troubleshooting](TROUBLESHOOTING.md#nothing-is-t
 
 ### Changing the model
 
-Set `MODEL_NAME` in [voice_typer/transcribe.py](../voice_typer/transcribe.py) to any faster-whisper model name, such as `small.en` or `large-v3-turbo`. The new model downloads on the next launch. Larger models make fewer mistakes, but are slower on a CPU.
+Set `MODEL_NAME` in `voice_typer/transcribe.py` to any faster-whisper model name, such as `small.en` or `large-v3-turbo`. The new model downloads on the next launch. Larger models make fewer mistakes, but are slower on a CPU.
 
 To dictate in another language, use a multilingual model (a name without `.en`) and change `language="en"` in `transcribe_audio()` as well.
 
@@ -367,6 +371,14 @@ Rules for QtDBus arguments, each found by experiment:
 
 `settings_dialog.py` owns widgets and input validation, and nothing else. It sends validated values out as signals, and the window applies them. Most settings affect a running recorder, so the window is the single owner of both the recorder and the config file.
 
+Its **Help** button opens the User Guide. The button is here, and the app has no menu bar, because the main window is kept small on purpose.
+
+### User Guide window
+
+`help.py` shows `docs/USER_GUIDE.md` with windowchrome's markdown viewer. The file is found beside the package, both in the checkout and under `/usr/lib/voxenter`. The window is a child of the main window, not of the Settings dialog, so it stays open when Settings is closed. `closeEvent()` in `window.py` closes it.
+
+Links between files in `docs/` must stay inside that folder, because the rest of the project isn't installed.
+
 ### Window frame
 
 Every window and dialog gets its title bar and border from `windowchrome.apply_frame()`, called before the window is first shown. Show message boxes through `messages.py`, never with `QMessageBox.warning()` and friends, which leave nothing to frame.
@@ -375,7 +387,7 @@ Every window and dialog gets its title bar and border from `windowchrome.apply_f
 - Set the phase color through the window's palette, not a stylesheet. The frame paints over a stylesheet background.
 - Put stylesheets on the individual controls. A stylesheet on the window stops its palette from reaching the frame.
 
-[AGENTS.md](../AGENTS.md) gives the reasoning behind these and the other interface choices.
+`AGENTS.md` gives the reasoning behind these and the other interface choices.
 
 ## Configuration File
 

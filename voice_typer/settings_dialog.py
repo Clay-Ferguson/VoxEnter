@@ -26,6 +26,8 @@ from PyQt6.QtWidgets import (QApplication, QCheckBox, QComboBox, QDialog,
 from windowchrome import (apply_buttons, apply_checkboxes, apply_frame,
                           apply_text_fields)
 
+from .help import show_user_guide
+
 log = logging.getLogger(__name__)
 
 # =============================================================================
@@ -225,13 +227,22 @@ class SettingsDialog(QDialog):
         apply_buttons(close_button)
         close_button.setAutoDefault(False)
         close_button.clicked.connect(self.close)
-        close_row = QHBoxLayout()
-        close_row.addStretch(1)
-        close_row.addWidget(close_button)
+        # Help is here because the main window is kept too small for it. The
+        # guide belongs to the main window rather than to this dialog, so it
+        # stays open when Settings is closed.
+        help_button = QPushButton("Help")
+        apply_buttons(help_button)
+        help_button.setAutoDefault(False)
+        help_button.setToolTip("Open the User Guide")
+        help_button.clicked.connect(lambda: show_user_guide(self.parentWidget()))
+        button_row = QHBoxLayout()
+        button_row.addWidget(help_button)
+        button_row.addStretch(1)
+        button_row.addWidget(close_button)
         # Takes up any height the user drags the dialog to, so the settings
         # stay together at the top.
         layout.addStretch(1)
-        layout.addLayout(close_row)
+        layout.addLayout(button_row)
 
         # No SizeConstraint here on purpose: the dialog stays user-resizable,
         # which is what keeps it off the self-resizing path described above.

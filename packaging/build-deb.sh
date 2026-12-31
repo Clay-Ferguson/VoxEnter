@@ -29,6 +29,9 @@
 #   /usr/bin/voxenter                                 launcher
 #   /usr/lib/voxenter/voice_typer/                    the app
 #   /usr/lib/voxenter/windowchrome/                   copy of ../windowchrome
+#   /usr/lib/voxenter/docs/                           USER_GUIDE.md, which the app shows
+#                                                     (help.DOCS_DIR), and the guides
+#                                                     it links to
 #   /usr/lib/voxenter/vendor/                         faster-whisper & co., from uv.lock
 #   /usr/lib/voxenter/voxenter-logo.png               window and menu icon
 #   /usr/share/applications/com.voxenter.voicetyper.desktop   menu entry
@@ -117,6 +120,7 @@ copy_tree() {
 
 copy_tree "$ROOT/voice_typer" "$LIB/voice_typer"
 copy_tree "$WINDOWCHROME" "$LIB/windowchrome"
+copy_tree "$ROOT/docs" "$LIB/docs"
 
 # The exact versions in uv.lock, minus what the package gets elsewhere: PyQt6
 # (and the Qt and sip wheels under it) from the distribution, windowchrome
@@ -169,6 +173,8 @@ chmod 644 "$STAGE/usr/share/applications/$APP_ID.desktop"
 # order) plus -B so nothing is written into the stage:
 #
 #   - every import inside the staged packages names a file that was staged;
+#   - the User Guide is there, and every relative link in docs/ names a file
+#     that was staged;
 #   - every app module imports, where this python3 has PyQt6, and otherwise
 #     the Qt-free ones;
 #   - faster-whisper imports, which loads CTranslate2, onnxruntime, PyAV and
@@ -177,6 +183,7 @@ chmod 644 "$STAGE/usr/share/applications/$APP_ID.desktop"
 import ast
 import importlib
 import pathlib
+import re
 import sys
 
 lib = pathlib.Path(sys.argv[1])
@@ -208,6 +215,15 @@ for package in ("voice_typer", "windowchrome"):
                     if top in ("voice_typer", "windowchrome") and not is_module(lib.joinpath(*name.split("."))):
                         problems.append(f"{where}: import {name}")
 
+for doc in sorted((lib / "docs").rglob("*.md")):
+    for target in re.findall(r"\]\(([^)\s]+)", doc.read_text(encoding="utf-8")):
+        if re.match(r"[a-z]+:|#", target):
+            continue
+        if not (doc.parent / target.split("#")[0]).exists():
+            problems.append(f"{doc.relative_to(lib)}: link to {target}")
+if not (lib / "docs" / "USER_GUIDE.md").is_file():
+    problems.append("docs/USER_GUIDE.md is missing (help.DOCS_DIR opens it)")
+
 # __main__ is left out of the imports: importing it starts logging to a file.
 try:
     import PyQt6.QtWidgets  # noqa: F401
@@ -225,7 +241,7 @@ for name in ["faster_whisper"] + [f"voice_typer.{m}" for m in sorted(modules)]:
 if problems:
     print("\n".join(problems), file=sys.stderr)
     sys.exit(1)
-print(f"Smoke test passed: imports resolve, faster-whisper loads, {scope} import.")
+print(f"Smoke test passed: imports resolve, doc links resolve, faster-whisper loads, {scope} import.")
 PY
 
 # -- package metadata --------------------------------------------------------

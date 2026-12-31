@@ -34,7 +34,7 @@ VoxEnter installs from a package file with a name like `voxenter_0.1.0_amd64.deb
 sudo apt install ./voxenter_0.1.0_amd64.deb
 ```
 
-If you have the project's source folder instead, see [Installing](../README.md#installing) in the README for how to make the package.
+If you have the project's source folder instead, see *Installing* in its `README.md` for how to make the package.
 
 VoxEnter then appears in your applications menu.
 
@@ -92,6 +92,8 @@ A brief flash of green from a cough or a mouse click is normal. VoxEnter ignores
 ## Settings
 
 Click the gear to open Settings. Changes are saved as you make them.
+
+**Help**, at the bottom left, opens this guide in a window of its own. You can keep using VoxEnter while the guide is open, and it closes when you quit VoxEnter.
 
 ### Input device
 
