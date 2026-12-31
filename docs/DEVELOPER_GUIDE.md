@@ -66,7 +66,7 @@ Without `libxcb-cursor0` in particular, Qt fails with "could not load the Qt pla
 
 ### 3. The `windowchrome` checkout
 
-The title bar and window border, and the mic check box's enlarged indicator, come from **[windowchrome](https://github.com/Clay-Ferguson/windowchrome)**, a small reusable PyQt6 library kept in its own repository so several apps can share the same look. It is not on PyPI: `pyproject.toml` resolves it by path, at `../windowchrome`, and the package build copies it from there too, so its checkout belongs beside this one:
+The title bar and window border, the check boxes' larger, lighter indicator, and the look of the text fields and buttons come from **[windowchrome](https://github.com/Clay-Ferguson/windowchrome)**, a small reusable PyQt6 library kept in its own repository so several apps can share the same look. It is not on PyPI: `pyproject.toml` resolves it by path, at `../windowchrome`, and the package build copies it from there too, so its checkout belongs beside this one:
 
 ```bash
 cd ..                      # the directory holding this checkout

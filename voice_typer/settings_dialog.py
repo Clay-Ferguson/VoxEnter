@@ -23,7 +23,8 @@ from PyQt6.QtGui import QPalette
 from PyQt6.QtWidgets import (QApplication, QCheckBox, QComboBox, QDialog,
                              QHBoxLayout, QLabel, QLineEdit, QPushButton,
                              QSizePolicy, QVBoxLayout, QWidget)
-from windowchrome import apply_frame
+from windowchrome import (apply_buttons, apply_checkboxes, apply_frame,
+                          apply_text_fields)
 
 log = logging.getLogger(__name__)
 
@@ -152,6 +153,8 @@ class SettingsDialog(QDialog):
         # Auto-adjust: when checked, the manual threshold controls below are
         # replaced by a paragraph saying what happens instead.
         self.auto_adjust_checkbox = QCheckBox("Auto-Adjust Mic Sensitivity")
+        # The shared larger, lighter indicator, as on the mic checkbox.
+        apply_checkboxes(self.auto_adjust_checkbox)
         self.auto_adjust_checkbox.setChecked(auto_adjust)
         self.auto_adjust_checkbox.toggled.connect(self._on_auto_adjust_toggled)
         self.auto_adjust_help = self._help_label(AUTO_ADJUST_HELP)
@@ -176,6 +179,8 @@ class SettingsDialog(QDialog):
         self.threshold_entry.editingFinished.connect(self._commit_threshold_entry)
 
         self.calibrate_button = QPushButton(CALIBRATE_LABEL)
+        # Styled before its width is measured below.
+        apply_buttons(self.calibrate_button)
         # Not autoDefault, or Enter in an entry would also start a calibration,
         # which overwrites the threshold just typed.
         self.calibrate_button.setAutoDefault(False)
@@ -210,10 +215,14 @@ class SettingsDialog(QDialog):
             )
         )
 
+        # The shared look: a fill and edge that show up on a dark window.
+        apply_text_fields(self.threshold_entry, self.auto_off_entry)
+
         # Close does what the title bar's X does: hides the dialog, which the
         # window keeps and shows again. Nothing to save -- edits already applied.
         # Not autoDefault, so Enter in an entry commits it without closing.
         close_button = QPushButton("Close")
+        apply_buttons(close_button)
         close_button.setAutoDefault(False)
         close_button.clicked.connect(self.close)
         close_row = QHBoxLayout()
