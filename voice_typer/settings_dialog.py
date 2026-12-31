@@ -22,7 +22,7 @@ from PyQt6.QtCore import pyqtSignal
 from PyQt6.QtGui import QPalette
 from PyQt6.QtWidgets import (QApplication, QCheckBox, QComboBox, QDialog,
                              QHBoxLayout, QLabel, QLineEdit, QPushButton,
-                             QVBoxLayout, QWidget)
+                             QSizePolicy, QVBoxLayout, QWidget)
 from windowchrome import apply_frame
 
 log = logging.getLogger(__name__)
@@ -33,12 +33,17 @@ log = logging.getLogger(__name__)
 
 # Width budget for the wrapped help paragraphs, and therefore the width of the
 # dialog. See _help_label for why this is fixed rather than maximum.
-HELP_TEXT_WIDTH = 340
+HELP_TEXT_WIDTH = 440
+
+# Vertical rhythm: each setting is a tight stack of label, control and help
+# text, and the wider gap between stacks is what separates the settings.
+SETTING_SPACING = 22
+STACK_SPACING = 8
 
 THRESHOLD_HELP = (
     "Typical range is 0.001–0.02: lower values make the mic more sensitive; "
     "raise it to ignore background noise. Set the value as low as possible for "
-    "best reliablility. If you have any problems with this application try "
+    "best reliability. If you have any problems with this application try "
     "lowering this threshold value. Auto-Calibrate listens to the room for a "
     "few seconds and picks a value just above its background noise; stay "
     "quiet while it does."
@@ -132,31 +137,32 @@ class SettingsDialog(QDialog):
         self.setModal(False)
 
         layout = QVBoxLayout(self)
-        layout.setContentsMargins(15, 12, 15, 12)
-        layout.setSpacing(6)
+        layout.setContentsMargins(20, 18, 20, 18)
+        layout.setSpacing(SETTING_SPACING)
 
         # Microphone device dropdown
         self.mic_dropdown = QComboBox()
         self._populate_mic_dropdown(current_device)
+        self._limit_mic_dropdown_width()
         # Connected after populating, so filling the list does not read as a
         # user-initiated device change.
         self.mic_dropdown.currentIndexChanged.connect(self._on_device_index_changed)
-        layout.addLayout(self._labeled_row("Input device", self.mic_dropdown))
+        layout.addLayout(self._setting_stack("Input device", self.mic_dropdown))
 
         # Auto-adjust: when checked, the manual threshold controls below are
         # replaced by a paragraph saying what happens instead.
         self.auto_adjust_checkbox = QCheckBox("Auto-Adjust Mic Sensitivity")
         self.auto_adjust_checkbox.setChecked(auto_adjust)
         self.auto_adjust_checkbox.toggled.connect(self._on_auto_adjust_toggled)
-        layout.addWidget(self.auto_adjust_checkbox)
         self.auto_adjust_help = self._help_label(AUTO_ADJUST_HELP)
-        layout.addWidget(self.auto_adjust_help)
+        auto_adjust_stack = QVBoxLayout()
+        auto_adjust_stack.setSpacing(STACK_SPACING)
+        auto_adjust_stack.addWidget(self.auto_adjust_checkbox)
+        auto_adjust_stack.addWidget(self.auto_adjust_help)
+        layout.addLayout(auto_adjust_stack)
 
         # Silence threshold. In a container so auto-adjust can hide it whole.
         self.threshold_controls = QWidget()
-        threshold_layout = QVBoxLayout(self.threshold_controls)
-        threshold_layout.setContentsMargins(0, 0, 0, 0)
-        threshold_layout.setSpacing(6)
         layout.addWidget(self.threshold_controls)
 
         self.threshold_entry = QLineEdit()
@@ -168,9 +174,11 @@ class SettingsDialog(QDialog):
         self.threshold_entry.setText(self._format_threshold(self._silence_threshold))
         # editingFinished covers Enter *and* focus-out.
         self.threshold_entry.editingFinished.connect(self._commit_threshold_entry)
-        threshold_layout.addLayout(self._labeled_row("Silence threshold", self.threshold_entry))
 
         self.calibrate_button = QPushButton(CALIBRATE_LABEL)
+        # Not autoDefault, or Enter in an entry would also start a calibration,
+        # which overwrites the threshold just typed.
+        self.calibrate_button.setAutoDefault(False)
         self.calibrate_button.setToolTip(
             "Measure the room's background noise and set the threshold just above it."
         )
@@ -178,11 +186,13 @@ class SettingsDialog(QDialog):
         # "Listening..." label.
         self.calibrate_button.setMinimumWidth(self.calibrate_button.sizeHint().width())
         self.calibrate_button.clicked.connect(self.calibrate_requested)
-        calibrate_row = QHBoxLayout()
-        calibrate_row.addStretch(1)
-        calibrate_row.addWidget(self.calibrate_button)
-        threshold_layout.addLayout(calibrate_row)
-        threshold_layout.addWidget(self._help_label(THRESHOLD_HELP))
+        threshold_stack = self._setting_stack(
+            "Silence threshold",
+            self._left_row(self.threshold_entry, self.calibrate_button),
+            THRESHOLD_HELP,
+        )
+        threshold_stack.setContentsMargins(0, 0, 0, 0)
+        self.threshold_controls.setLayout(threshold_stack)
         self._show_threshold_controls(not auto_adjust)
 
         # Auto-off timeout
@@ -194,8 +204,11 @@ class SettingsDialog(QDialog):
         )
         self.auto_off_entry.setText(str(self._auto_off_timeout))
         self.auto_off_entry.editingFinished.connect(self._commit_auto_off_entry)
-        layout.addLayout(self._labeled_row("Auto-off timeout (s)", self.auto_off_entry))
-        layout.addWidget(self._help_label(AUTO_OFF_HELP))
+        layout.addLayout(
+            self._setting_stack(
+                "Auto-off timeout (s)", self._left_row(self.auto_off_entry), AUTO_OFF_HELP
+            )
+        )
 
         # Close does what the title bar's X does: hides the dialog, which the
         # window keeps and shows again. Nothing to save -- edits already applied.
@@ -206,7 +219,9 @@ class SettingsDialog(QDialog):
         close_row = QHBoxLayout()
         close_row.addStretch(1)
         close_row.addWidget(close_button)
-        layout.addSpacing(6)
+        # Takes up any height the user drags the dialog to, so the settings
+        # stay together at the top.
+        layout.addStretch(1)
         layout.addLayout(close_row)
 
         # No SizeConstraint here on purpose: the dialog stays user-resizable,
@@ -238,12 +253,28 @@ class SettingsDialog(QDialog):
 
     # -- construction ------------------------------------------------------
 
-    def _labeled_row(self, text: str, widget: QWidget) -> QHBoxLayout:
+    def _setting_stack(
+        self, text: str, control: QWidget | QHBoxLayout, help_text: str | None = None
+    ) -> QVBoxLayout:
+        """One setting: its label, the control under it, then any help text."""
+        stack = QVBoxLayout()
+        stack.setSpacing(STACK_SPACING)
+        stack.addWidget(QLabel(text))
+        if isinstance(control, QWidget):
+            stack.addWidget(control)
+        else:
+            stack.addLayout(control)
+        if help_text is not None:
+            stack.addWidget(self._help_label(help_text))
+        return stack
+
+    def _left_row(self, *widgets: QWidget) -> QHBoxLayout:
+        """Controls side by side at their own widths, against the left edge."""
         row = QHBoxLayout()
-        row.setSpacing(8)
-        row.addWidget(QLabel(text))
+        row.setSpacing(STACK_SPACING)
+        for widget in widgets:
+            row.addWidget(widget)
         row.addStretch(1)
-        row.addWidget(widget)
         return row
 
     def _help_label(self, text: str) -> QLabel:
@@ -276,6 +307,29 @@ class SettingsDialog(QDialog):
 
         log.warning(f"Saved device '{current_device}' not found, using default")
         self.mic_dropdown.setCurrentIndex(0)
+
+    def _limit_mic_dropdown_width(self) -> None:
+        """Keep long device names from setting the width of the dialog.
+
+        By default a combo box is as wide as its longest item, and microphone
+        names can be very long. Here it takes the dialog's width instead. The
+        open list is still wide enough for the full names, and the tooltip
+        shows the selected one.
+        """
+        dropdown = self.mic_dropdown
+        dropdown.setSizeAdjustPolicy(
+            QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon
+        )
+        dropdown.setMinimumContentsLength(20)
+        dropdown.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
+        metrics = dropdown.fontMetrics()
+        longest = max(
+            metrics.horizontalAdvance(dropdown.itemText(i)) for i in range(dropdown.count())
+        )
+        # The extra is room for the item margins and a scroll bar.
+        dropdown.view().setMinimumWidth(longest + 48)
+        dropdown.setToolTip(dropdown.currentText())
+        dropdown.currentTextChanged.connect(dropdown.setToolTip)
 
     # -- editing -----------------------------------------------------------
 
