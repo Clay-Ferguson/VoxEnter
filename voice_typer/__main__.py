@@ -93,7 +93,7 @@ def main() -> int:
         print("\n⚠️  Missing dependencies:")
         for error in errors:
             print(f"   - {error}")
-        print("\nSee \"Running from the checkout\" in README.md for the system packages.")
+        print("\nSee \"Running from the Checkout\" in docs/DEVELOPER_GUIDE.md for the system packages.")
         return 1
 
     print("✅ All dependencies found. Starting application...")

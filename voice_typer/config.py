@@ -105,6 +105,13 @@ def save_config(config: dict[str, Any]) -> None:
         log.error(f"Failed to save config: {e}")
 
 
+def save_setting(key: str, value: Any) -> None:
+    """Change one setting in the file, leaving the others as they are there."""
+    config = load_config()
+    config[key] = value
+    save_config(config)
+
+
 # =============================================================================
 # Audio Devices
 # =============================================================================

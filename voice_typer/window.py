@@ -30,7 +30,7 @@ from .audio import AudioRecorder, NoiseCalibrator
 from .config import (DEFAULT_AUTO_ADJUST_SENSITIVITY,
                      DEFAULT_MIC_AUTO_OFF_TIMEOUT_S, DEFAULT_SILENCE_THRESHOLD,
                      DEFAULT_WINDOW_WIDTH,
-                     get_input_devices, load_config, save_config)
+                     get_input_devices, load_config, save_setting)
 from .keyboard import close_keyboard_injector, get_keyboard_injector, type_text
 from .settings_dialog import SettingsDialog
 
@@ -374,6 +374,17 @@ class VoiceTyperWindow(QWidget):
         self.update()
         log.debug(f"Processing phase active: {phase}")
 
+    # -- settings: saving --------------------------------------------------
+
+    def _save_setting(self, key: str, value: object) -> None:
+        """Change one setting, here and in the file.
+
+        Never the whole of self.config: it dates from launch, and keyboard.py
+        has written a newer portal_restore_token to the file since.
+        """
+        self.config[key] = value
+        save_setting(key, value)
+
     # -- settings: silence threshold --------------------------------------
 
     def _get_silence_threshold(self) -> float:
@@ -382,8 +393,7 @@ class VoiceTyperWindow(QWidget):
     def _update_silence_threshold(self, value: float) -> None:
         """Persist a new threshold and push it at the running stream."""
         value = float(value)
-        self.config["silence_threshold"] = value
-        save_config(self.config)
+        self._save_setting("silence_threshold", value)
         if self.recorder:
             self.recorder.set_silence_threshold(value)
         formatted = f"{value:.4f}".rstrip("0").rstrip(".") or "0"
@@ -393,8 +403,7 @@ class VoiceTyperWindow(QWidget):
         return bool(self.config.get("auto_adjust_sensitivity", DEFAULT_AUTO_ADJUST_SENSITIVITY))
 
     def _update_auto_adjust(self, enabled: bool) -> None:
-        self.config["auto_adjust_sensitivity"] = enabled
-        save_config(self.config)
+        self._save_setting("auto_adjust_sensitivity", enabled)
         print(f"🎚️ Auto-adjust mic sensitivity {'on' if enabled else 'off'}")
         self.recalibrate_button.setVisible(enabled)
         # Measure now rather than waiting for the next launch, so turning it
@@ -471,8 +480,7 @@ class VoiceTyperWindow(QWidget):
         # Read live by _check_auto_off on every tick, so there is nothing to
         # push anywhere -- saving it is enough.
         value = int(value)
-        self.config["mic_auto_off_timeout"] = value
-        save_config(self.config)
+        self._save_setting("mic_auto_off_timeout", value)
         if value == 0:
             print("⏱️  Mic auto-off disabled")
         else:
@@ -504,8 +512,7 @@ class VoiceTyperWindow(QWidget):
         if self.mic_checkbox.isChecked():
             self.mic_checkbox.setChecked(False)
 
-        self.config["audio_device"] = name
-        save_config(self.config)
+        self._save_setting("audio_device", name)
         log.info(f"Microphone changed to: {name or 'System Default'}")
 
     def on_mic_toggled(self, checked: bool) -> None:
@@ -622,8 +629,7 @@ class VoiceTyperWindow(QWidget):
             self._calibrator.cancel()
             self._calibrator = None
         if self.width() != self._get_window_width():
-            self.config["window_width"] = self.width()
-            save_config(self.config)
+            self._save_setting("window_width", self.width())
         self.stop_recording()
         close_keyboard_injector()
         super().closeEvent(event)
