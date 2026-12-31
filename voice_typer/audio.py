@@ -34,6 +34,10 @@ SILENCE_DURATION_S = 1.0  # Seconds of silence before transcription
 MIN_AUDIO_DURATION_S = 0.5  # Minimum audio length to process
 MIN_VOICED_DURATION_S = 0.2  # Minimum time above threshold to process
 SPEECH_CONFIRM_CHUNKS = 3  # Consecutive above-threshold chunks to confirm speech
+# A phrase that goes on this long without SILENCE_DURATION_S of silence is
+# probably steady noise, and would keep the mic on and the buffer growing for
+# ever. The window enforces it: see _check_auto_off in window.py.
+MAX_PHRASE_DURATION_S = 120
 BLOCK_SIZE = 1024  # Frames per callback, so each RMS value covers ~21ms
 
 # =============================================================================
@@ -191,6 +195,23 @@ class AudioRecorder(QObject):
         with self.lock:
             self.silence_threshold = float(value)
         log.info(f"Silence threshold updated to {self.silence_threshold:.6f}")
+
+    # -- progress, for the window's auto-off -------------------------------
+
+    def is_busy(self) -> bool:
+        """True while a phrase is being heard, transcribed or typed."""
+        with self.lock:
+            return self.speech_detected or self.current_phase != "idle"
+
+    def phrase_duration_s(self) -> float:
+        """Length of the phrase being recorded.
+
+        Silence empties the buffer every SILENCE_DURATION_S, so only unbroken
+        sound makes this grow. Counted from the audio rather than the clock,
+        which also runs while the computer is suspended.
+        """
+        with self.lock:
+            return len(self.audio_buffer) * BLOCK_SIZE / RECORD_SAMPLE_RATE
 
     # -- the hot path ------------------------------------------------------
 

@@ -260,8 +260,18 @@ Recording does not wait for the model. A phrase spoken before the model is loade
 | `MIN_AUDIO_DURATION_S` | 0.5 | shorter recordings are dropped |
 | `MIN_VOICED_DURATION_S` | 0.2 | recordings with less sound than this are dropped |
 | `SPEECH_CONFIRM_CHUNKS` | 3 | loud blocks needed to count as speech |
+| `MAX_PHRASE_DURATION_S` | 120 | a phrase this long turns the mic off, with a message |
 
 **This state machine is tuned against real microphones.** Changing the constants or the branch structure causes missed or spurious phrases. For the same reason faster-whisper's own voice activity detection is off (`vad_filter=False`): a second pass would second-guess this one.
+
+### Turning the mic off
+
+`_check_auto_off()` in `window.py` runs once a second while the mic is on:
+
+- **Auto-off:** the mic turns off once `mic_auto_off_timeout` seconds have passed since text was last typed, but not while the recorder is busy with a phrase (`AudioRecorder.is_busy()`: hearing, transcribing or typing). Being busy only holds auto-off back. It doesn't restart the timer, so occasional noise can't keep the mic on.
+- **The phrase limit:** steady noise, such as a fan, looks like a phrase that never ends. It would keep the mic on and the recording growing in memory. So at `MAX_PHRASE_DURATION_S` the mic turns off and the recording is discarded, even with auto-off disabled. A modal message box says why, and the mic can't be turned on again until it is closed. The mic stays off after that until the user checks the box.
+
+The limit is measured by the amount of audio recorded, not by the clock, which also runs while the computer is suspended.
 
 ### Calibration
 
@@ -296,6 +306,7 @@ It returns `None` for every kind of failure, and the reason is only logged. To t
 | `CPU_THREADS` | 4 | |
 | `beam_size` | 5 | |
 | `language` | `en` | the model is English-only |
+| `without_timestamps` | on up to 30 seconds of audio, off past that | whisper hears audio in 30-second windows. With timestamps, each window starts where the last sentence of the one before ended. Without them, long phrases are cut every 30 seconds, mid-word or not |
 | `vad_filter` | off | silence detection already happened in `audio.py` |
 | `condition_on_previous_text` | off | each phrase is independent |
 

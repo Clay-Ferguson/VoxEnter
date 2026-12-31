@@ -61,7 +61,8 @@ Some things to know:
 - **Text goes wherever the cursor is when the typing happens**, not where it was when you spoke. Wait for the text to appear before clicking somewhere else.
 - **Phrases are made to join up.** VoxEnter starts each one with a lowercase letter and leaves off the punctuation at its end, so that you can pause mid-sentence. Capitalize the start of your sentences and add the final punctuation yourself. Punctuation inside a phrase is kept.
 - **There are no voice commands.** VoxEnter types words. It can't press Enter, start a new line or delete text.
-- **The microphone turns itself off** after 30 seconds without any dictation. Check **Enable Mic** to turn it back on. You can [change the time](#auto-off-timeout) or switch this off.
+- **The microphone turns itself off** after 30 seconds without any dictation. Check **Enable Mic** to turn it back on. You can [change the time](#auto-off-timeout) or switch this off. It won't turn off while you are talking.
+- **You can speak for up to 2 minutes without a pause.** At 2 minutes the microphone turns off, a message tells you so, and what you said in that time is not typed. A pause of about a second is enough to start the 2 minutes again. After you close the message, check **Enable Mic** to continue.
 
 ## What the Colors Mean
 
@@ -115,7 +116,7 @@ Shown only when Auto-Adjust is off. This is how loud a sound has to be before Vo
 
 How many seconds the microphone stays on without any dictation. Enter 0 to keep it on until you turn it off yourself.
 
-The time is counted from the last text VoxEnter typed, even while you are talking. If you like to speak for a long time without a pause, choose a longer time, or the microphone can turn off before your phrase is typed.
+VoxEnter waits for you to finish a phrase before turning the microphone off. The 2-minute limit on speaking without a pause always applies, even if you enter 0.
 
 ## Getting Good Results
 
@@ -131,6 +132,7 @@ The time is counted from the last text VoxEnter typed, even while you are talkin
 | Nothing happens when I speak | Check that **Enable Mic** is still checked, since it turns itself off after a while. Then check that the right microphone is selected in Settings. |
 | The window turns orange, but no text ever appears | The speech model may not have downloaded. Check your internet connection, restart VoxEnter, and give it a few minutes. |
 | The window stays green | The room is louder than when VoxEnter measured it. Click the microphone button beside the gear and stay quiet for three seconds. |
+| A message says the microphone was turned off | VoxEnter heard 2 minutes of sound without a pause. If you were talking, pause for a second between phrases. If not, it is picking up a steady noise, such as a fan: stop the noise. Close the message, check **Enable Mic**, then click the microphone button beside the gear and stay quiet for three seconds. |
 | Some of my words are missing | Click the microphone button beside the gear while the room is quiet. If that doesn't help, turn off Auto-Adjust and lower the silence threshold. |
 | The window turns white, but no text appears | Click in the place where you want the text, and try again. If it still doesn't work, turn **Enable Mic** off and on, and allow the permission if your desktop asks. |
 | It says the microphone can't be found or opened | Another application may be using it. Close browser tabs and video calls that use the microphone, then restart VoxEnter. |

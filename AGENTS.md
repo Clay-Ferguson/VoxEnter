@@ -79,6 +79,7 @@ XDG Remote Desktop Portal over QtDBus → keystrokes into the focused app
 DEFAULT_SILENCE_THRESHOLD = 0.005  # RMS threshold
 SILENCE_DURATION_S = 1.0           # Seconds of silence → transcribe
 MIN_AUDIO_DURATION_S = 0.5         # Skip very short clips
+MAX_PHRASE_DURATION_S = 120        # Unbroken sound → mic off, with a message
 ```
 
 ## Common Modifications

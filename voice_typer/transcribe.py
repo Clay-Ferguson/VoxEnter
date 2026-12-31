@@ -47,6 +47,7 @@ CPU_THREADS = 4
 # Recording at 48kHz (common USB mic rate), resampled to 16kHz for whisper.
 RECORD_SAMPLE_RATE = 48000  # Rate to record from microphone
 WHISPER_SAMPLE_RATE = 16000  # Rate whisper expects
+WINDOW_S = 30  # Whisper hears audio in windows of this length
 CHANNELS = 1
 DTYPE = np.int16
 
@@ -192,7 +193,11 @@ def transcribe_audio(audio_data: np.ndarray) -> str | None:
             audio,
             language="en",
             beam_size=5,
-            without_timestamps=True,
+            # With timestamps, whisper starts each window where the last
+            # sentence of the one before ended. Without them it cuts every 30
+            # seconds, mid-word or not. Audio that fits in one window has no
+            # cut to place, so it goes without.
+            without_timestamps=len(audio) <= WINDOW_S * WHISPER_SAMPLE_RATE,
             # Silence detection already happened in audio.py; a second VAD
             # pass here would only trim what that state machine chose to keep.
             vad_filter=False,

@@ -26,7 +26,7 @@ from PyQt6.QtWidgets import (QApplication, QCheckBox, QHBoxLayout,
 from windowchrome import apply_checkboxes, apply_frame
 
 from . import APP_NAME, UI_FONT_PX, messages
-from .audio import AudioRecorder, NoiseCalibrator
+from .audio import MAX_PHRASE_DURATION_S, AudioRecorder, NoiseCalibrator
 from .config import (DEFAULT_AUTO_ADJUST_SENSITIVITY,
                      DEFAULT_MIC_AUTO_OFF_TIMEOUT_S, DEFAULT_SILENCE_THRESHOLD,
                      DEFAULT_WINDOW_WIDTH,
@@ -601,9 +601,17 @@ class VoiceTyperWindow(QWidget):
         log.debug("Auto-off inactivity timer started")
 
     def _check_auto_off(self) -> None:
-        """Disable the mic once it has gone unused for the configured time."""
-        if not self.is_recording:
+        """Disable the mic once it has gone unused for the configured time.
+
+        Never in the middle of a phrase, unless the phrase reaches
+        MAX_PHRASE_DURATION_S. That limit holds even with auto-off disabled.
+        """
+        if not self.is_recording or self.recorder is None:
             self._auto_off_timer.stop()
+            return
+
+        if self.recorder.phrase_duration_s() >= MAX_PHRASE_DURATION_S:
+            self._stop_overlong_phrase()
             return
 
         timeout = self._get_auto_off_timeout()
@@ -611,11 +619,38 @@ class VoiceTyperWindow(QWidget):
             return  # auto-off disabled; keep ticking in case it is re-enabled
 
         elapsed = time.time() - (self._last_audio_detection_time or 0)
-        if elapsed >= timeout:
+        # Being busy only holds auto-off back. It doesn't restart the timer:
+        # typed text does that (on_speech_transcribed), and noise shouldn't.
+        if elapsed >= timeout and not self.recorder.is_busy():
             log.info(f"Mic auto-off: no transcription for {elapsed:.0f}s (threshold {timeout}s)")
             print(f"⏱️  Mic auto-off after {timeout}s of inactivity")
             self._auto_off_timer.stop()
             self.mic_checkbox.setChecked(False)  # triggers stop_recording
+
+    def _stop_overlong_phrase(self) -> None:
+        """Turn the mic off after too much unbroken sound, and say why.
+
+        The box is modal, so the mic can't be turned back on until the user
+        has closed it. It stays off then too: whatever made the noise may
+        still be going, and checking Enable Mic is one click.
+        """
+        minutes = MAX_PHRASE_DURATION_S // 60
+        log.warning(f"Mic off: {minutes} minutes of sound without a pause")
+        print(f"⏱️  Mic off after {minutes} minutes of sound without a pause")
+        # Off before the box opens, or the recorder would go on listening
+        # behind it.
+        self.mic_checkbox.setChecked(False)  # triggers stop_recording
+        messages.warning(
+            self, "Microphone Turned Off",
+            f"VoxEnter heard {minutes} minutes of sound without a pause, which is the "
+            "limit, so it turned the microphone off. Anything you said in that "
+            "time was not typed.\n\n"
+            "If you were speaking, pause for a second between phrases so that "
+            "each one gets typed.\n\n"
+            "If you weren't, a steady noise such as a fan is probably being "
+            "picked up. Stop the noise, or recalibrate the microphone.\n\n"
+            "To continue, close this message and check Enable Mic.",
+        )
 
     # -- teardown ----------------------------------------------------------
 
