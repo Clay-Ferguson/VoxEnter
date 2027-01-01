@@ -260,6 +260,7 @@ Recording does not wait for the model. A phrase spoken before the model is loade
 | Constant | Value | Meaning |
 |----------|-------|---------|
 | `DEFAULT_SILENCE_THRESHOLD` (`config.py`) | 0.005 | below this, a block is silence |
+| `VOICE_THRESHOLDS` (`config.py`) | low 10, medium 5, high 1 | times the silence threshold, how loud a block must be to count towards confirming speech |
 | `SILENCE_DURATION_S` | 1.0 | unbroken silence that ends a phrase |
 | `MIN_AUDIO_DURATION_S` | 0.5 | shorter recordings are dropped |
 | `MIN_VOICED_DURATION_S` | 0.2 | recordings with less sound than this are dropped |
@@ -267,6 +268,14 @@ Recording does not wait for the model. A phrase spoken before the model is loade
 | `MAX_PHRASE_DURATION_S` | 120 | a phrase this long turns the mic off, with a message |
 
 **This state machine is tuned against real microphones.** Changing the constants or the branch structure causes missed or spurious phrases. For the same reason faster-whisper's own voice activity detection is off (`vad_filter=False`): a second pass would second-guess this one.
+
+### Voice threshold
+
+The Voice Threshold setting keeps small noises, such as a tap on the desk, from counting as speech. A phrase is confirmed as speech only once `SPEECH_CONFIRM_CHUNKS` of its blocks reach the silence threshold times the setting's multiplier. 5 is 14dB and 10 is 20dB.
+
+Sound between the two thresholds doesn't confirm a phrase or turn the window green, but it isn't silence either: it is recorded, and it restarts the silence timer. So a sentence that starts quietly is kept from its first word once a louder part confirms it. If no part is loud enough, the whole phrase is dropped at the end.
+
+The names describe how sensitive the mic is, so Low has the largest multiplier. High is 1: no margin at all.
 
 ### Turning the mic off
 
@@ -398,6 +407,7 @@ Settings are in `~/.config/voxenter.yaml`:
 | `audio_device` | `null` | microphone name; `null` is the system default |
 | `silence_threshold` | `0.005` | overwritten by each calibration |
 | `auto_adjust_sensitivity` | `true` | calibrate at every launch |
+| `voice_threshold` | `high` | `low`, `medium` or `high` |
 | `mic_auto_off_timeout` | `30` | seconds; `0` turns auto-off off |
 | `window_width` | `400` | main window width in pixels |
 | `portal_restore_token` | `null` | skips the portal's permission dialog |
@@ -420,7 +430,7 @@ Useful lines when a phrase goes missing or is slow:
 | Line | Tells you |
 |------|-----------|
 | `Model loaded in` | the model is ready, and how long it took, download included |
-| `VOICE CONFIRMED` | the loudness that counted as speech, and the threshold |
+| `VOICE CONFIRMED` | the loudness that counted as speech, and the threshold, voice threshold included |
 | `TRIGGERING WHISPER` | the phrase's length, voiced time and peak loudness |
 | `SUBMITTING TO WHISPER` … `WHISPER RETURNED` | how long transcription took |
 | `Calibration:` | the measured noise and the threshold chosen |

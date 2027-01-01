@@ -30,8 +30,8 @@ from . import APP_NAME, UI_FONT_PX, messages
 from .audio import MAX_PHRASE_DURATION_S, AudioRecorder, NoiseCalibrator
 from .config import (DEFAULT_AUTO_ADJUST_SENSITIVITY,
                      DEFAULT_MIC_AUTO_OFF_TIMEOUT_S, DEFAULT_SILENCE_THRESHOLD,
-                     DEFAULT_WINDOW_WIDTH,
-                     get_input_devices, load_config, save_setting)
+                     DEFAULT_VOICE_THRESHOLD, DEFAULT_WINDOW_WIDTH,
+                     VOICE_THRESHOLDS, get_input_devices, load_config, save_setting)
 from .keyboard import close_keyboard_injector, get_keyboard_injector, type_text
 from .settings_dialog import SettingsDialog
 
@@ -330,11 +330,13 @@ class VoiceTyperWindow(QWidget):
                 current_device=self.config.get("audio_device"),
                 silence_threshold=self._get_silence_threshold(),
                 auto_adjust=self._get_auto_adjust(),
+                voice_threshold=self._get_voice_threshold(),
                 auto_off_timeout=self._get_auto_off_timeout(),
             )
             dialog.audio_device_changed.connect(self.on_audio_device_changed)
             dialog.silence_threshold_changed.connect(self._update_silence_threshold)
             dialog.auto_adjust_changed.connect(self._update_auto_adjust)
+            dialog.voice_threshold_changed.connect(self._update_voice_threshold)
             dialog.auto_off_timeout_changed.connect(self._update_auto_off_timeout)
             dialog.calibrate_requested.connect(self._start_calibration)
             # A launch-time calibration may already be running.
@@ -469,6 +471,18 @@ class VoiceTyperWindow(QWidget):
         if self.mic_checkbox.isChecked():
             self.start_recording()
 
+    # -- settings: voice threshold ----------------------------------------
+
+    def _get_voice_threshold(self) -> str:
+        return self.config.get("voice_threshold", DEFAULT_VOICE_THRESHOLD)
+
+    def _update_voice_threshold(self, name: str) -> None:
+        """Persist a new voice threshold and push it at the running stream."""
+        self._save_setting("voice_threshold", name)
+        if self.recorder:
+            self.recorder.set_voice_margin(VOICE_THRESHOLDS[name])
+        print(f"🎚️ Voice threshold set to {name}")
+
     # -- settings: auto-off timeout ---------------------------------------
 
     def _get_window_width(self) -> int:
@@ -530,6 +544,7 @@ class VoiceTyperWindow(QWidget):
         self.recorder = AudioRecorder(
             audio_device=self.config.get("audio_device"),
             silence_threshold=self._get_silence_threshold(),
+            voice_margin=VOICE_THRESHOLDS[self._get_voice_threshold()],
         )
         self.recorder.phase_changed.connect(self.on_processing_phase_changed)
         self.recorder.speech_transcribed.connect(self.on_speech_transcribed)

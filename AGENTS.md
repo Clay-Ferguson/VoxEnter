@@ -34,7 +34,7 @@ XDG Remote Desktop Portal over QtDBus → keystrokes into the focused app
 - **Section markers**: `# ====` blocks organize each module
 - **Paths**: Always use `Path` from pathlib
 - **Logging**: Writes to `voice_typer.log` beside the package (overwritten each run); when that directory isn't writable, as in the installed `/usr/lib/voxenter`, to `~/.local/state/voxenter/voice_typer.log`
-- **Config file**: `~/.config/voxenter.yaml` stores user preferences (microphone, silence threshold, auto-adjust sensitivity, auto-off timeout, window width) and the portal restore token
+- **Config file**: `~/.config/voxenter.yaml` stores user preferences (microphone, silence threshold, auto-adjust sensitivity, voice threshold, auto-off timeout, window width) and the portal restore token
 - **Device selection**: dropdown in the Settings dialog lets user pick microphone; saved to config file
 - **UI shape**: the main window is one row -- the "Enable Mic" checkbox, a recalibrate icon (shown only while auto-adjust is on) and a gear -- and never resizes itself. The user can drag its width (default 400, saved as `window_width` in the config file on close); its height is fixed to the row. Settings open in a separate modeless dialog (`settings_dialog.py`), whose **Help** button opens the User Guide. There is deliberately no menu bar: the window is kept very small by design. There is no in-window close button; the title bar's is the same size and a few pixels away
 - **Window chrome**: every window draws `windowchrome`'s title bar and 2px border instead of the system's, and the checkboxes' enlarged, lighter indicator comes from the same library -- a library of ours in its own repository. See the entries under "Deliberate non-obvious choices" below
@@ -55,6 +55,7 @@ XDG Remote Desktop Portal over QtDBus → keystrokes into the focused app
 - **uint32 D-Bus arguments must be `QDBusArgument(v, QMetaType.Type.UInt)`.** A plain Python int marshals as int32 and the portal rejects the message. The rejection is only logged, so getting this wrong shows up as nothing being typed.
 - **`a{sv}` options are plain Python dicts.** Wrapping the values in `QDBusVariant` crashes xdg-desktop-portal outright.
 - **The RMS silence-detection state machine in `audio.py` is tuned**, not arbitrary. Changing the constants or the branch structure causes missed or spurious utterances.
+- **The voice threshold decides whether a phrase counts, never what is silence.** It multiplies the silence threshold (`VOICE_THRESHOLDS` in `config.py`), and a phrase needs a few blocks that loud to be confirmed as speech. Sound between the two thresholds doesn't confirm anything or turn the window green, but `_audio_callback` still keeps it and still restarts the silence timer. Treating it as silence empties the buffer every second while someone starts a sentence quietly, which used to drop the first words. The names describe the mic's sensitivity, so "low" has the largest multiplier, and "high" (1.0, the default) adds no margin.
 - **The main window must never resize itself.** That is why Settings lives in `settings_dialog.py` rather than an expanding panel. On Wayland, mutter replays a stale size in the configure that comes with focus changes, and a window that had resized itself got that stale size applied, which used to make the widgets overlap. Only the user changes the window's size, by dragging the frame.
 - **The window's minimum width is the controls', not the title's.** The frame's title bar elides the title once the window is too narrow for it. That is accepted: the default width of 400 shows the whole title, and a user who drags it narrower can see what they are doing.
 - **The main window's title bar has minimize and close, but no maximize.** Its height is pinned to the title bar plus one row of controls, so maximizing could only stretch that row across the screen. `apply_frame(self, maximize=False)` in `window.py`; without the button, double-clicking the title bar does nothing either. The Settings dialog and message boxes get a close button only, the frame's default for a `QDialog`.
@@ -75,9 +76,10 @@ XDG Remote Desktop Portal over QtDBus → keystrokes into the focused app
 ## Silence Detection Config
 
 ```python
-# DEFAULT_SILENCE_THRESHOLD lives in config.py, the rest in audio.py.
-# The threshold is also user-editable at runtime in the Settings dialog.
+# DEFAULT_SILENCE_THRESHOLD and VOICE_THRESHOLDS live in config.py, the rest in
+# audio.py. Both are also user-editable at runtime in the Settings dialog.
 DEFAULT_SILENCE_THRESHOLD = 0.005  # RMS threshold
+VOICE_THRESHOLDS = {"low": 10.0, "medium": 5.0, "high": 1.0}  # × the threshold, to count as speech
 SILENCE_DURATION_S = 1.0           # Seconds of silence → transcribe
 MIN_AUDIO_DURATION_S = 0.5         # Skip very short clips
 MAX_PHRASE_DURATION_S = 120        # Unbroken sound → mic off, with a message

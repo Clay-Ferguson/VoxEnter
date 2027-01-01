@@ -1,9 +1,10 @@
 """Continuous recording with silence detection.
 
 The RMS state machine in `_audio_callback` is tuned against real microphones
-and is carried over unchanged from Lingo, the app VoxEnter was derived from;
-drift here shows up as missed utterances or spurious ones, so resist
-"tidying" it.
+and is carried over from Lingo, the app VoxEnter was derived from, with one
+addition: the voice margin, which decides whether a phrase counts as speech,
+but never what is silence or which audio is kept. Drift here shows up as
+missed utterances or spurious ones, so resist "tidying" it.
 
 Results reach the UI through Qt signals: with an auto connection to a
 main-thread receiver, `emit` from the PortAudio callback thread posts a queued
@@ -99,7 +100,8 @@ class AudioRecorder(QObject):
     speech_transcribed = pyqtSignal(str)
 
     def __init__(self, audio_device: str | None = None,
-                 silence_threshold: float = DEFAULT_SILENCE_THRESHOLD) -> None:
+                 silence_threshold: float = DEFAULT_SILENCE_THRESHOLD,
+                 voice_margin: float = 1.0) -> None:
         super().__init__()
         self.audio_device = audio_device  # Device name or None for default
         self.is_running = False
@@ -116,6 +118,9 @@ class AudioRecorder(QObject):
         self.lock = threading.RLock()
         self.current_phase = "idle"
         self.silence_threshold = float(silence_threshold)
+        # How many times the threshold a phrase has to reach to count as speech
+        # (see VOICE_THRESHOLDS in config.py).
+        self.voice_margin = float(voice_margin)
 
     # -- lifecycle ---------------------------------------------------------
 
@@ -196,6 +201,11 @@ class AudioRecorder(QObject):
             self.silence_threshold = float(value)
         log.info(f"Silence threshold updated to {self.silence_threshold:.6f}")
 
+    def set_voice_margin(self, value: float) -> None:
+        with self.lock:
+            self.voice_margin = float(value)
+        log.info(f"Voice margin updated to {self.voice_margin:g}x the silence threshold")
+
     # -- progress, for the window's auto-off -------------------------------
 
     def is_busy(self) -> bool:
@@ -233,6 +243,7 @@ class AudioRecorder(QObject):
 
             now = time.time()
             threshold = self.silence_threshold
+            voice_threshold = threshold * self.voice_margin
 
             if rms < threshold:
                 if self.current_phase == "speech-detected" and not self.speech_detected:
@@ -274,14 +285,19 @@ class AudioRecorder(QObject):
             else:
                 # Above threshold - might be speech, but require sustained signal
                 self.silence_start_time = None
-                if self.current_phase in ("idle", "speech-detected"):
-                    self._transition_to_phase("speech-detected")
-                self.speech_confirm_count += 1
                 self.voiced_frames += frames
+                # Sound between the two thresholds is not silence: it may be
+                # the quiet start of a sentence, so it stays in the buffer. It
+                # just doesn't count towards confirming speech. Treating it as
+                # silence threw away the first words of a phrase.
+                if self.speech_detected or rms >= voice_threshold:
+                    if self.current_phase in ("idle", "speech-detected"):
+                        self._transition_to_phase("speech-detected")
+                    self.speech_confirm_count += 1
 
                 if not self.speech_detected and self.speech_confirm_count >= SPEECH_CONFIRM_CHUNKS:
                     # Confirmed speech - multiple consecutive chunks above threshold
-                    log.info(f">>> VOICE CONFIRMED (RMS={rms:.6f} > threshold={threshold})")
+                    log.info(f">>> VOICE CONFIRMED (RMS={rms:.6f} > threshold={voice_threshold:.6f})")
                     self.speech_detected = True
 
     def _reset_utterance(self, now: float) -> None:

@@ -29,6 +29,16 @@ DEFAULT_SILENCE_THRESHOLD = 0.005  # RMS below this is silence (raised to filter
 # launch instead of being taken from the config file.
 DEFAULT_AUTO_ADJUST_SENSITIVITY = True
 
+# The Voice Threshold setting: how many times the silence threshold a sound
+# has to reach before the phrase it is in counts as speech. The names say how
+# sensitive the mic is, so "low" needs the loudest voice. Doubling is +6dB.
+VOICE_THRESHOLDS = {
+    "low": 10.0,
+    "medium": 5.0,
+    "high": 1.0,  # anything over the silence threshold
+}
+DEFAULT_VOICE_THRESHOLD = "high"
+
 # Automatically disable the microphone after this many seconds of inactivity
 # (no successful transcription sent to the keyboard).
 DEFAULT_MIC_AUTO_OFF_TIMEOUT_S = 30
@@ -49,6 +59,7 @@ DEFAULT_CONFIG: dict[str, Any] = {
     "portal_restore_token": None,  # Saved token for XDG Remote Desktop Portal session persistence
     "silence_threshold": DEFAULT_SILENCE_THRESHOLD,
     "auto_adjust_sensitivity": DEFAULT_AUTO_ADJUST_SENSITIVITY,
+    "voice_threshold": DEFAULT_VOICE_THRESHOLD,  # A name from VOICE_THRESHOLDS
     "mic_auto_off_timeout": DEFAULT_MIC_AUTO_OFF_TIMEOUT_S,
     "window_width": DEFAULT_WINDOW_WIDTH,
 }
@@ -80,6 +91,10 @@ def load_config() -> dict[str, Any]:
         # A stray string here must not be read as a choice either way.
         if not isinstance(config.get("auto_adjust_sensitivity"), bool):
             config["auto_adjust_sensitivity"] = DEFAULT_AUTO_ADJUST_SENSITIVITY
+        # A list, not the dict itself: a hand-edited value can be unhashable.
+        if config["voice_threshold"] not in list(VOICE_THRESHOLDS):
+            log.warning(f"Unknown voice threshold {config['voice_threshold']!r}, using {DEFAULT_VOICE_THRESHOLD}")
+            config["voice_threshold"] = DEFAULT_VOICE_THRESHOLD
         try:
             config["mic_auto_off_timeout"] = int(config.get("mic_auto_off_timeout", DEFAULT_MIC_AUTO_OFF_TIMEOUT_S))
         except (TypeError, ValueError):
