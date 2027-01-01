@@ -8,7 +8,7 @@ Whenever the microphone is detecting sound the background will turn green as a v
 
 The easiest fix is "Auto-Adjust Mic Sensitivity" in Settings, which is on by default. Every time VoxEnter starts, it listens to the room for three seconds (the window stays orange; stay quiet) and sets the threshold just above the background noise it heard. If the room's noise changes, such as a fan or air conditioner turning on or off, click the recalibrate button (the icon beside the gear, shown only while auto-adjust is on) to measure it again. With the box unchecked you set the threshold yourself, either by typing it or with the "Auto-Calibrate Silence Threshold" button, which takes the same measurement on demand.
 
-However, it's perfectly fine and probably preferable to keep the threshold set so low that random  sounds like setting a cup down on a desk or whatever, can trigger the microphone (indicated by the green background), because it will successfully ignore things that are not detected as speech. If that bothers you, set "Voice Threshold" in Settings to Medium or Low, which makes it take a louder sound to trigger the microphone.
+However, it's perfectly fine and probably preferable to keep the threshold set so low that random  sounds like setting a cup down on a desk or whatever, can trigger the microphone (indicated by the green background), because it will successfully ignore things that are not detected as speech. If that bothers you, set "Voice Sensitivity" in Settings to Medium or Low, which makes it take a louder sound to trigger the microphone.
 
 # Architecture
 

@@ -211,7 +211,7 @@ class SettingsDialog(QDialog):
         self.threshold_controls.setLayout(threshold_stack)
         self._show_threshold_controls(not auto_adjust)
 
-        # Voice threshold. Shown with auto-adjust on or off: it is a margin on
+        # Voice sensitivity. Shown with auto-adjust on or off: it is a margin on
         # top of the silence threshold, however that was set.
         self.voice_threshold_dropdown = QComboBox()
         for name in VOICE_THRESHOLDS:
@@ -224,7 +224,7 @@ class SettingsDialog(QDialog):
         )
         layout.addLayout(
             self._setting_stack(
-                "Voice Threshold",
+                "Voice Sensitivity",
                 self._left_row(self.voice_threshold_dropdown),
                 VOICE_THRESHOLD_HELP,
             )

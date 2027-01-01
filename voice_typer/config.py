@@ -29,9 +29,11 @@ DEFAULT_SILENCE_THRESHOLD = 0.005  # RMS below this is silence (raised to filter
 # launch instead of being taken from the config file.
 DEFAULT_AUTO_ADJUST_SENSITIVITY = True
 
-# The Voice Threshold setting: how many times the silence threshold a sound
+# The Voice Sensitivity setting: how many times the silence threshold a sound
 # has to reach before the phrase it is in counts as speech. The names say how
 # sensitive the mic is, so "low" needs the loudest voice. Doubling is +6dB.
+# The setting was first called Voice Threshold. The name lives on in the code
+# because the config key has it, and renaming that would reset saved choices.
 VOICE_THRESHOLDS = {
     "low": 10.0,
     "medium": 5.0,
@@ -93,7 +95,7 @@ def load_config() -> dict[str, Any]:
             config["auto_adjust_sensitivity"] = DEFAULT_AUTO_ADJUST_SENSITIVITY
         # A list, not the dict itself: a hand-edited value can be unhashable.
         if config["voice_threshold"] not in list(VOICE_THRESHOLDS):
-            log.warning(f"Unknown voice threshold {config['voice_threshold']!r}, using {DEFAULT_VOICE_THRESHOLD}")
+            log.warning(f"Unknown voice sensitivity {config['voice_threshold']!r}, using {DEFAULT_VOICE_THRESHOLD}")
             config["voice_threshold"] = DEFAULT_VOICE_THRESHOLD
         try:
             config["mic_auto_off_timeout"] = int(config.get("mic_auto_off_timeout", DEFAULT_MIC_AUTO_OFF_TIMEOUT_S))

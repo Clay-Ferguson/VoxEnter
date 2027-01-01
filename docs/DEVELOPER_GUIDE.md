@@ -269,9 +269,9 @@ Recording does not wait for the model. A phrase spoken before the model is loade
 
 **This state machine is tuned against real microphones.** Changing the constants or the branch structure causes missed or spurious phrases. For the same reason faster-whisper's own voice activity detection is off (`vad_filter=False`): a second pass would second-guess this one.
 
-### Voice threshold
+### Voice sensitivity
 
-The Voice Threshold setting keeps small noises, such as a tap on the desk, from counting as speech. A phrase is confirmed as speech only once `SPEECH_CONFIRM_CHUNKS` of its blocks reach the silence threshold times the setting's multiplier. 5 is 14dB and 10 is 20dB.
+The Voice Sensitivity setting keeps small noises, such as a tap on the desk, from counting as speech. A phrase is confirmed as speech only once `SPEECH_CONFIRM_CHUNKS` of its blocks reach the silence threshold times the setting's multiplier. 5 is 14dB and 10 is 20dB.
 
 Sound between the two thresholds doesn't confirm a phrase or turn the window green, but it isn't silence either: it is recorded, and it restarts the silence timer. So a sentence that starts quietly is kept from its first word once a louder part confirms it. If no part is loud enough, the whole phrase is dropped at the end.
 
@@ -407,7 +407,7 @@ Settings are in `~/.config/voxenter.yaml`:
 | `audio_device` | `null` | microphone name; `null` is the system default |
 | `silence_threshold` | `0.005` | overwritten by each calibration |
 | `auto_adjust_sensitivity` | `true` | calibrate at every launch |
-| `voice_threshold` | `high` | `low`, `medium` or `high` |
+| `voice_threshold` | `high` | the Voice Sensitivity setting: `low`, `medium` or `high` |
 | `mic_auto_off_timeout` | `30` | seconds; `0` turns auto-off off |
 | `window_width` | `400` | main window width in pixels |
 | `portal_restore_token` | `null` | skips the portal's permission dialog |
@@ -430,7 +430,7 @@ Useful lines when a phrase goes missing or is slow:
 | Line | Tells you |
 |------|-----------|
 | `Model loaded in` | the model is ready, and how long it took, download included |
-| `VOICE CONFIRMED` | the loudness that counted as speech, and the threshold, voice threshold included |
+| `VOICE CONFIRMED` | the loudness that counted as speech, and the threshold, with the voice sensitivity applied |
 | `TRIGGERING WHISPER` | the phrase's length, voiced time and peak loudness |
 | `SUBMITTING TO WHISPER` … `WHISPER RETURNED` | how long transcription took |
 | `Calibration:` | the measured noise and the threshold chosen |

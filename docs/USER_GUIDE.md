@@ -14,7 +14,7 @@ VoxEnter types what you say. While its microphone is on, your words appear in wh
   - [Input device](#input-device)
   - [Auto-Adjust Mic Sensitivity](#auto-adjust-mic-sensitivity)
   - [Silence threshold](#silence-threshold)
-  - [Voice Threshold](#voice-threshold)
+  - [Voice Sensitivity](#voice-sensitivity)
   - [Auto-off timeout](#auto-off-timeout)
 - [Getting Good Results](#getting-good-results)
 - [If Something Goes Wrong](#if-something-goes-wrong)
@@ -119,7 +119,7 @@ Shown only when Auto-Adjust is off. This is how loud a sound has to be before Vo
 
 **Auto-Calibrate Silence Threshold** measures the room and picks a value for you. Stay quiet while it listens.
 
-### Voice Threshold
+### Voice Sensitivity
 
 How easily a sound above the background noise turns the window green:
 
@@ -150,8 +150,8 @@ VoxEnter waits for you to finish a phrase before turning the microphone off. The
 | The window turns orange, but no text ever appears | The speech model may not have downloaded. Check your internet connection, restart VoxEnter, and give it a few minutes. |
 | The window stays green | The room is louder than when VoxEnter measured it. Click the microphone button beside the gear and stay quiet for three seconds. |
 | A message says the microphone was turned off | VoxEnter heard 2 minutes of sound without a pause. If you were talking, pause for a second between phrases. If not, it is picking up a steady noise, such as a fan: stop the noise. Close the message, check **Enable Mic**, then click the microphone button beside the gear and stay quiet for three seconds. |
-| The window turns green at every small noise | Set [Voice Threshold](#voice-threshold) to Medium or Low. |
-| Some of my words are missing | If [Voice Threshold](#voice-threshold) is on Low or Medium, try a higher setting. Otherwise, click the microphone button beside the gear while the room is quiet. If that doesn't help, turn off Auto-Adjust and lower the silence threshold. |
+| The window turns green at every small noise | Set [Voice Sensitivity](#voice-sensitivity) to Medium or Low. |
+| Some of my words are missing | If [Voice Sensitivity](#voice-sensitivity) is on Low or Medium, try a higher setting. Otherwise, click the microphone button beside the gear while the room is quiet. If that doesn't help, turn off Auto-Adjust and lower the silence threshold. |
 | The window turns white, but no text appears | Click in the place where you want the text, and try again. If it still doesn't work, turn **Enable Mic** off and on, and allow the permission if your desktop asks. |
 | It says the microphone can't be found or opened | Another application may be using it. Close browser tabs and video calls that use the microphone, then restart VoxEnter. |
 | Text takes longer than usual to appear | Close other programs that are keeping the computer busy. |

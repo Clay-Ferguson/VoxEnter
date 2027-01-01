@@ -471,17 +471,17 @@ class VoiceTyperWindow(QWidget):
         if self.mic_checkbox.isChecked():
             self.start_recording()
 
-    # -- settings: voice threshold ----------------------------------------
+    # -- settings: voice sensitivity --------------------------------------
 
     def _get_voice_threshold(self) -> str:
         return self.config.get("voice_threshold", DEFAULT_VOICE_THRESHOLD)
 
     def _update_voice_threshold(self, name: str) -> None:
-        """Persist a new voice threshold and push it at the running stream."""
+        """Persist a new voice sensitivity and push it at the running stream."""
         self._save_setting("voice_threshold", name)
         if self.recorder:
             self.recorder.set_voice_margin(VOICE_THRESHOLDS[name])
-        print(f"🎚️ Voice threshold set to {name}")
+        print(f"🎚️ Voice sensitivity set to {name}")
 
     # -- settings: auto-off timeout ---------------------------------------
 
