@@ -23,8 +23,8 @@ from PyQt6.QtGui import QPalette
 from PyQt6.QtWidgets import (QApplication, QCheckBox, QComboBox, QDialog,
                              QHBoxLayout, QLabel, QLineEdit, QPushButton,
                              QSizePolicy, QVBoxLayout, QWidget)
-from windowchrome import (apply_buttons, apply_checkboxes, apply_frame,
-                          apply_text_fields)
+from windowchrome import (apply_buttons, apply_checkboxes, apply_comboboxes,
+                          apply_frame, apply_text_fields)
 
 from .config import VOICE_THRESHOLDS
 from .help import show_user_guide
@@ -247,6 +247,7 @@ class SettingsDialog(QDialog):
 
         # The shared look: a fill and edge that show up on a dark window.
         apply_text_fields(self.threshold_entry, self.auto_off_entry)
+        apply_comboboxes(self.mic_dropdown, self.voice_threshold_dropdown)
 
         # Close does what the title bar's X does: hides the dialog, which the
         # window keeps and shows again. Nothing to save -- edits already applied.
